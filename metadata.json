@@ -1,5 +1,5 @@
 {
   "name": "CallWise",
   "description": "No-code platform for AI phone agents for small businesses and self-employed professionals.",
-  "requestFramePermissions": []
+  "requestFramePermissions": ["microphone"]
 }
