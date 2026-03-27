@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and global settings",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "llmApiKey": { "type": "string", "description": "Encrypted or masked LLM API key" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Agent": {
+      "title": "Agent",
+      "description": "AI Phone Agent configuration",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "personality": { "type": "string", "description": "Archetype or custom prompt" },
+        "knowledge": { "type": "string", "description": "Business info, FAQs" },
+        "flow": { "type": "array", "items": { "type": "object" }, "description": "Conversation steps" },
+        "phoneNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "name", "status"]
+    },
+    "Call": {
+      "title": "Call",
+      "description": "Log of a phone call",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "agentId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "customerNumber": { "type": "string" },
+        "duration": { "type": "number" },
+        "transcript": { "type": "string" },
+        "summary": { "type": "string" },
+        "result": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "agentId", "ownerUid", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/agents/{agentId}": {
+      "schema": "Agent",
+      "description": "Agent configurations"
+    },
+    "/calls/{callId}": {
+      "schema": "Call",
+      "description": "Call logs"
+    }
+  }
+}

@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string
+    //   - photoURL: string
+    //   - llmApiKey: string
+    //   - createdAt: timestamp
+    //
+    // Collection: agents
+    // Document ID: {agentId}
+    // Fields:
+    //   - id: string (required)
+    //   - ownerUid: string (required)
+    //   - name: string (required)
+    //   - status: string (required, active/inactive)
+    //   - personality: string
+    //   - knowledge: string
+    //   - flow: list
+    //   - phoneNumber: string
+    //   - createdAt: timestamp
+    //
+    // Collection: calls
+    // Document ID: {callId}
+    // Fields:
+    //   - id: string (required)
+    //   - agentId: string (required)
+    //   - ownerUid: string (required)
+    //   - customerNumber: string
+    //   - duration: number
+    //   - transcript: string
+    //   - summary: string
+    //   - result: string
+    //   - timestamp: timestamp
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.ownerUid;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email);
+    }
+
+    function isValidAgent(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'name', 'status']) &&
+             data.ownerUid == request.auth.uid &&
+             data.status in ['active', 'inactive'] &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100;
+    }
+
+    function isValidCall(data) {
+      return data.keys().hasAll(['id', 'agentId', 'ownerUid', 'timestamp']) &&
+             data.ownerUid == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data);
+    }
+
+    match /agents/{agentId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow create: if isAuthenticated() && isValidAgent(request.resource.data);
+      allow update: if isAuthenticated() && isDocOwner() && isValidAgent(request.resource.data);
+      allow delete: if isAuthenticated() && isDocOwner();
+    }
+
+    match /calls/{callId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow create: if isAuthenticated() && isValidCall(request.resource.data);
+      allow update: if isAuthenticated() && isDocOwner() && isValidCall(request.resource.data);
+      allow delete: if isAuthenticated() && isDocOwner();
+    }
+  }
+}
